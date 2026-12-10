@@ -25,6 +25,8 @@ import UsagePanel, { UsageWarningBanner } from "@/components/UsagePanel";
 import HospitalSettingsModule from "@/components/HospitalSettingsModule";
 import EditDoctorModal from "@/components/EditDoctorModal";
 import { initWebPush } from "@/lib/webPush";
+import { getNotificationPermission, isPushSupported } from "@/lib/notifications";
+import SectionErrorBoundary from "@/components/SectionErrorBoundary";
 import { doctorLabel, doctorShortLabel } from "@/lib/doctorName";
 import { planLabel } from "@/lib/plans";
 import { subscriptionFlags } from "@/lib/subscription";
@@ -163,17 +165,19 @@ export default function HospitalDashboard() {
 
     const checkPushPermission = useCallback(async () => {
         if (typeof window === 'undefined') return;
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        // Safari on iPhone/iPad has no Notification API in a normal tab: in-app toasts still work.
+        if (!isPushSupported()) {
             setPushStatus("Not Supported");
             return;
         }
 
-        if (Notification.permission === 'denied') {
+        const permission = getNotificationPermission();
+        if (permission === 'denied') {
             setPushStatus("Blocked");
             return;
         }
 
-        if (Notification.permission === 'default') {
+        if (permission !== 'granted') {
             setPushStatus("Setup Required");
             return;
         }
@@ -193,9 +197,15 @@ export default function HospitalDashboard() {
 
     const handleEnableNotifications = async () => {
         if (!stats?.stats?.hospital?._id) return;
+        if (!isPushSupported()) {
+            setPushStatus("Not Supported");
+            showToast("This browser can't show notifications. Alerts will appear inside the dashboard.", "error");
+            return;
+        }
         setPushStatus("Enabling...");
         try {
-            await initWebPush(stats.stats.hospital._id);
+            // Runs from the button tap, so the permission prompt is allowed (iOS needs a user gesture).
+            await initWebPush(stats.stats.hospital._id, { promptUser: true });
             await checkPushPermission();
             showToast("Real-time notifications enabled!", "success");
         } catch (err: any) {
@@ -584,7 +594,7 @@ export default function HospitalDashboard() {
         if (stats?.stats?.hospital?._id) {
             checkPushPermission();
             // Silent init sync if permission is already granted
-            if (Notification.permission === 'granted') {
+            if (getNotificationPermission() === 'granted') {
                 initWebPush(stats.stats.hospital._id)
                     .then(() => checkPushPermission())
                     .catch((err) => console.warn('Silent push sync failed:', err.message));
@@ -1237,6 +1247,8 @@ export default function HospitalDashboard() {
                     {/* Low WhatsApp messages / AI minutes warning (hidden when there's enough left) */}
                     {activeMainTab !== "subscription" && can("planView") && <UsageWarningBanner onOpen={() => setActiveMainTab("subscription")} canBuy={can("planPurchase")} />}
 
+                    {/* One boundary per tab (keyed), so a crash in one module never takes down the dashboard */}
+                    <SectionErrorBoundary key={activeMainTab} name={activeMainTab}>
                     {showTab("patients") && (
                         <PatientSearchAdmin canPay={can("payments")} canFollowUp={can("followups")} />
                     )}
@@ -1284,6 +1296,7 @@ export default function HospitalDashboard() {
                             }}
                         />
                     )}
+                    </SectionErrorBoundary>
 
                     {showTab("appointments") && (
                         <>
@@ -2247,11 +2260,13 @@ export default function HospitalDashboard() {
             {showSlotGen && (
                 <Modal title="Generate slots" onClose={() => setShowSlotGen(null)} bodyClassName="p-0">
                     <div className="h-full px-5 pt-5 sm:px-6">
+                        <SectionErrorBoundary name="slot generator">
                         <SlotGenTool
                             doctor={showSlotGen}
                             subscriptionStatus={subscriptionData?.hospital?.subscriptionStatus}
                             onClose={() => { setShowSlotGen(null); fetchData(); }}
                         />
+                        </SectionErrorBoundary>
                     </div>
                 </Modal>
             )}

@@ -1,4 +1,5 @@
 import api from './api';
+import { getNotificationPermission, isPushSupported, requestNotificationPermission } from './notifications';
 
 const DEFAULT_VAPID_PUBLIC_KEY = 'BCv55S8xcKsRoymSqo1cbzeyT0ihiBciRJIpYAEgzK-cafPNfKpgjOkv3SeaFwAQPuFw13jiHf7nP4Gt2ukaw2g';
 const ENV_VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -25,27 +26,35 @@ function urlBase64ToUint8Array(base64String: string) {
  * Checks compatibility, registers the service worker, requests notification permission,
  * retrieves/creates the PushSubscription, and registers it with the backend API.
  */
-export async function initWebPush(hospitalId: string): Promise<void> {
+export async function initWebPush(
+    hospitalId: string,
+    { promptUser = false }: { promptUser?: boolean } = {}
+): Promise<void> {
     if (typeof window === 'undefined') return;
 
-    // 1. Check browser compatibility for Service Worker and PushManager
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        throw new Error('Service Worker or PushManager is not supported in this browser.');
+    // 1. Check browser compatibility (Safari on iPhone/iPad has no Notification API in a normal tab)
+    if (!isPushSupported()) {
+        throw new Error('Notifications are not supported in this browser. You will still see alerts inside the dashboard.');
     }
 
-    // 2. Register Service Worker sw.js
+    // 2. Permission. Only a user tap may show the prompt (iOS requires a user gesture),
+    // so ask first, before any other await uses up the tap.
+    const current = getNotificationPermission();
+    if (current !== 'granted' && !promptUser) {
+        throw new Error(`Notification permission not granted: ${current}`);
+    }
+    const permission = current === 'granted' ? current : await requestNotificationPermission();
+    if (permission !== 'granted') {
+        throw new Error(`Notification permission denied: ${permission}`);
+    }
+
+    // 3. Register Service Worker sw.js
     const registration = await navigator.serviceWorker.register('/sw.js');
     console.log('[WebPush] Service Worker registered scope:', registration.scope);
 
     // Ensure the service worker is active and ready
     await navigator.serviceWorker.ready;
     console.log('[WebPush] Service Worker is active and ready.');
-
-    // 3. Request user notification permissions securely
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
-        throw new Error(`Notification permission denied: ${permission}`);
-    }
 
     // 4. Retrieve PushSubscription object using the public VAPID key
     let subscription = await registration.pushManager.getSubscription();
