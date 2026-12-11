@@ -1,6 +1,6 @@
 // Deployment Trigger: 2026-05-15 13:51
 import type { Metadata } from "next";
-import { Analytics } from '@vercel/analytics/react';
+import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import { Inter } from "next/font/google";
