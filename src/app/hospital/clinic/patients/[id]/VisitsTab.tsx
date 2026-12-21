@@ -7,6 +7,8 @@ import { t } from "@/i18n";
 import { useCan, useClinic } from "../../ClinicContext";
 import { PatientFull, Visit, errMsg, fmtDate, vitalsLine } from "../shared";
 import VisitForm from "./VisitForm";
+import VisitRx from "./VisitRx";
+import { Rx } from "../../rx/shared";
 
 export default function VisitsTab({ patient, onChanged }: { patient: PatientFull; onChanged: () => void }) {
     const me = useClinic();
@@ -28,6 +30,21 @@ export default function VisitsTab({ patient, onChanged }: { patient: PatientFull
     }, [patient.id]);
 
     useEffect(() => { load(1); }, [load]);
+
+    // Prescriptions of all visits in one call (contents only for clinical roles).
+    const rxAllowed = can("prescriptionRead", "prescriptionDeliver");
+    const [rxList, setRxList] = useState<Rx[]>([]);
+    const [rxClinical, setRxClinical] = useState(false);
+    const loadRx = useCallback(async () => {
+        if (!rxAllowed) return;
+        try {
+            const r = await api.get(`/clinic/patients/${patient.id}/prescriptions`);
+            setRxList(r.data.items || []); setRxClinical(!!r.data.clinical);
+        } catch { /* the visits still show */ }
+    }, [patient.id, rxAllowed]);
+    useEffect(() => { loadRx(); }, [loadRx]);
+    // Same rule as the server: doctors write for their own visits; the owner for any.
+    const mayWriteRx = (v: Visit) => can("prescriptionWrite") && (me.role !== "doctor" || (!!me.doctorId && (!v.doctorId || v.doctorId === me.doctorId)));
 
     const canWrite = can("clinicalWrite", "vitalsWrite");
     // Doctors change only their own visits (the server enforces this too).
@@ -83,6 +100,9 @@ export default function VisitsTab({ patient, onChanged }: { patient: PatientFull
                                 </div>
                             )}
                         </dl>
+                    )}
+                    {rxAllowed && (
+                        <VisitRx visitId={v.id} list={rxList.filter((r) => r.visitId === v.id)} clinical={rxClinical} mayWrite={mayWriteRx(v)} onChanged={loadRx} />
                     )}
                 </article>
             ))}

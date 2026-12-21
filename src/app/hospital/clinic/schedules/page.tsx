@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { t } from "@/i18n";
 import { errMsg, fmtDate, isoDay } from "../patients/shared";
 import { addDays, fmtTime } from "../queue/shared";
+import RxDetails from "./RxDetails";
 
 interface Session { start: string; end: string }
 interface Day { weekday: number; sessions: Session[] }
@@ -251,6 +252,7 @@ function Editor({ doctorId, onSaved }: { doctorId: string; onSaved: () => void }
                 </form>
                 <p className="ui-hint">{t("sched.leaveHint")}</p>
             </section>
+            <RxDetails doctorId={doctorId} />
         </div>
     );
 }

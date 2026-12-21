@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, ChevronLeft, ChevronRight, Loader2, RefreshCw, UserPlus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarPlus, ChevronLeft, ChevronRight, FilePlus2, Loader2, RefreshCw, UserPlus } from "lucide-react";
 import api from "@/lib/api";
 import { t } from "@/i18n";
 import { useCan, useClinic } from "./ClinicContext";
@@ -103,6 +104,18 @@ export default function TodayPage() {
         return () => window.removeEventListener("keydown", onKey);
     }, [dialog]);
 
+    const router = useRouter();
+    // One click from the queue to the visit's prescription (opens the draft or starts one).
+    const openRx = async (i: QueueItem) => {
+        setBusy(i.id); setError("");
+        try {
+            const r = await api.post(`/clinic/visits/${i.visitId}/prescriptions`);
+            router.push(`/hospital/clinic/rx/${r.data.id}`);
+        } catch (e) { setError(errMsg(e)); setBusy(null); }
+    };
+    const mayRx = (i: QueueItem) => !!i.visitId && can("prescriptionWrite") && (i.status === "consulting" || i.status === "done")
+        && (me.role !== "doctor" || (!!me.doctorId && i.doctorId === me.doctorId));
+
     const move = async (i: QueueItem, to: QueueStatus) => {
         let reason: string | undefined;
         if (to === "cancelled") {
@@ -171,6 +184,9 @@ export default function TodayPage() {
                 <div className="flex flex-wrap items-center gap-1.5">
                     {i.visitId && i.patientRecordId && can("clinicalRead") && (
                         <Link href={`/hospital/clinic/patients/${i.patientRecordId}`} className="ui-btn-soft ui-btn-sm">{t("queue.openVisit")}</Link>
+                    )}
+                    {mayRx(i) && (
+                        <button type="button" disabled={busy === i.id} onClick={() => openRx(i)} className="ui-btn-soft ui-btn-sm"><FilePlus2 className="h-3.5 w-3.5" /> {t("rx.short")}</button>
                     )}
                     {rest.map((m) => (
                         <button key={m.to} type="button" disabled={busy === i.id} onClick={() => move(i, m.to)}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Check } from "lucide-react";
+import ImageField from "./ImageField";
 import ShareLinks from "./ShareLinks";
 import api from "@/lib/api";
 import { t } from "@/i18n";
@@ -27,11 +28,13 @@ export default function ClinicSetupPage() {
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
+    const [logo, setLogo] = useState<string | null>(null);
 
     useEffect(() => {
         api.get("/clinic/settings", { quietForbidden: true } as any)
             .then((r) => setS(r.data))
             .catch((e) => setError(e?.response?.data?.message || t("clinic.loadFailed")));
+        api.get("/clinic/settings/logo").then((r) => setLogo(r.data.url || null)).catch(() => {});
     }, []);
 
     const set = (patch: Partial<Settings>) => { setSaved(false); setS((x) => (x ? { ...x, ...patch } : x)); };
@@ -103,6 +106,8 @@ export default function ClinicSetupPage() {
                             <textarea id="lh-address" rows={2} className="ui-input" maxLength={300} value={s.letterhead?.address || ""} onChange={(e) => setLh({ address: e.target.value })} />
                         </div>
                     </div>
+                    <ImageField label={t("setup.logo")} hint={t("setup.logoHint")} url={logo} disabled={!editable}
+                        uploadPath="/clinic/settings/logo" onChanged={(d) => setLogo(d?.url ?? null)} />
                 </section>
 
                 <section className="ui-card space-y-4 p-5">
