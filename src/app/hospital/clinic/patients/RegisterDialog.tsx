@@ -14,7 +14,11 @@ import { BasicFields, MoreFields, PatientForm, bodyFromForm, emptyPatientForm } 
  * If the mobile is already on file, the matches show at once so the desk can
  * open the existing record or mark this as a family member on the same number.
  */
-export default function RegisterDialog({ prefill, onClose }: { prefill?: Partial<PatientForm>; onClose: () => void }) {
+export default function RegisterDialog({ prefill, onClose, onCreated }: {
+    prefill?: Partial<PatientForm>; onClose: () => void;
+    /** Walk-in / booking flows: hand the new record back instead of opening it. */
+    onCreated?: (p: PatientSummary) => void;
+}) {
     const me = useClinic();
     const router = useRouter();
     const [f, setF] = useState<PatientForm>({ ...emptyPatientForm(me.settings.defaultLanguage as PatientForm["preferredLanguage"]), ...prefill });
@@ -54,7 +58,8 @@ export default function RegisterDialog({ prefill, onClose }: { prefill?: Partial
                 consent: { treatment: true, messages: consentMsg },
                 confirmDuplicate: familyMember,
             });
-            router.push(`/hospital/clinic/patients/${r.data.id}`);
+            if (onCreated) onCreated(r.data);
+            else router.push(`/hospital/clinic/patients/${r.data.id}`);
         } catch (err: any) {
             if (err?.response?.data?.code === "POSSIBLE_DUPLICATE") {
                 setMatches(err.response.data.matches || []);
@@ -77,7 +82,7 @@ export default function RegisterDialog({ prefill, onClose }: { prefill?: Partial
                                 <li key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
                                     <span className="min-w-0 truncate"><UserRound className="mr-1 inline h-4 w-4 text-slate-400" />{m.name} <span className="text-slate-500">· {ageSex(m)} · {m.code}</span>
                                         {m.lastVisitAt && <span className="ml-1 text-xs text-slate-400">{t("patient.lastVisit")} {fmtDate(m.lastVisitAt)}</span>}</span>
-                                    <button type="button" className="ui-btn-secondary ui-btn-sm" onClick={() => router.push(`/hospital/clinic/patients/${m.id}`)}>{t("register.openThis")}</button>
+                                    <button type="button" className="ui-btn-secondary ui-btn-sm" onClick={() => (onCreated ? onCreated(m) : router.push(`/hospital/clinic/patients/${m.id}`))}>{t(onCreated ? "register.useThis" : "register.openThis")}</button>
                                 </li>
                             ))}
                         </ul>

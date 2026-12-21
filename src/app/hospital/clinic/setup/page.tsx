@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Check } from "lucide-react";
+import ShareLinks from "./ShareLinks";
 import api from "@/lib/api";
 import { t } from "@/i18n";
 import { useCan } from "../ClinicContext";
@@ -10,6 +11,7 @@ interface Settings {
     gstEnabled: boolean; gstin?: string; invoicePrefix: string; upiVpa?: string; upiPayeeName?: string;
     letterhead?: { clinicName?: string; tagline?: string; address?: string; phone?: string; email?: string };
     smsFallback: boolean; linkExpiryDays: number; defaultLanguage: "en" | "hi" | "gu";
+    publicBookingEnabled?: boolean;
 }
 
 const fyNow = () => {
@@ -52,6 +54,7 @@ export default function ClinicSetupPage() {
     }
 
     return (
+        <div className="space-y-4">
         <form onSubmit={save} className="space-y-4">
             <div>
                 <h1 className="ui-title">{t("setup.title")}</h1>
@@ -103,6 +106,14 @@ export default function ClinicSetupPage() {
                 </section>
 
                 <section className="ui-card space-y-4 p-5">
+                    <h2 className="text-sm font-semibold text-slate-900">{t("setup.booking")}</h2>
+                    <label className="flex items-start gap-3">
+                        <input type="checkbox" className="mt-1 h-4 w-4" checked={!!s.publicBookingEnabled} onChange={(e) => set({ publicBookingEnabled: e.target.checked })} />
+                        <span><span className="text-sm font-medium text-slate-800">{t("setup.publicBooking")}</span><span className="ui-hint block">{t("setup.publicBookingHint")}</span></span>
+                    </label>
+                </section>
+
+                <section className="ui-card space-y-4 p-5">
                     <h2 className="text-sm font-semibold text-slate-900">{t("setup.messages")}</h2>
                     <label className="flex items-start gap-3">
                         <input type="checkbox" className="mt-1 h-4 w-4" checked={s.smsFallback} onChange={(e) => set({ smsFallback: e.target.checked })} />
@@ -135,5 +146,7 @@ export default function ClinicSetupPage() {
                 </div>
             )}
         </form>
+        <ShareLinks key={saved ? "after-save" : "before-save"} canRotate={editable} />
+        </div>
     );
 }
