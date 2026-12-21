@@ -61,11 +61,16 @@ export const STATUS_STYLE: Record<RxStatus, string> = {
     superseded: "border-slate-200 bg-slate-50 text-slate-500",
 };
 
+/** Send a final prescription to the patient. */
+export function SendRxDialog({ rx, onClose, onSent }: { rx: Pick<Rx, "id" | "rxNumber" | "version">; onClose: () => void; onSent?: () => void }) {
+    return <SendLinkDialog title={t("rx.send.title", { number: rxLabel(rx) })} endpoint={`/clinic/prescriptions/${rx.id}/send`} onClose={onClose} onSent={onSent} />;
+}
+
 /**
- * Send a final prescription to the patient. "Open WhatsApp" uses the desk's own
+ * Send a patient link (prescription or bill). "Open WhatsApp" uses the desk's own
  * WhatsApp (free); the server options send from Pillora and need messages consent.
  */
-export function SendRxDialog({ rx, onClose, onSent }: { rx: Pick<Rx, "id" | "rxNumber" | "version">; onClose: () => void; onSent?: () => void }) {
+export function SendLinkDialog({ title, endpoint, onClose, onSent }: { title: string; endpoint: string; onClose: () => void; onSent?: () => void }) {
     const [busy, setBusy] = useState("");
     const [error, setError] = useState("");
     const [done, setDone] = useState<{ via: string; url: string; text: string } | null>(null);
@@ -76,7 +81,7 @@ export function SendRxDialog({ rx, onClose, onSent }: { rx: Pick<Rx, "id" | "rxN
         // For "Open WhatsApp", open the tab now (inside the click) so the browser allows it.
         const w = opts.openWhatsapp ? window.open("", "_blank") : null;
         try {
-            const r = await api.post(`/clinic/prescriptions/${rx.id}/send`, { via });
+            const r = await api.post(endpoint, { via });
             setDone({ via, url: r.data.url, text: r.data.text });
             if (w) { if (r.data.whatsappUrl) w.location.href = r.data.whatsappUrl; else { w.close(); setError(t("rx.send.noMobile")); } }
             opts.then?.(r.data);
@@ -89,7 +94,7 @@ export function SendRxDialog({ rx, onClose, onSent }: { rx: Pick<Rx, "id" | "rxN
     };
 
     return (
-        <Dialog title={t("rx.send.title", { number: rxLabel(rx) })} onClose={onClose}>
+        <Dialog title={title} onClose={onClose}>
             <div className="space-y-3">
                 <button type="button" className="ui-btn-primary w-full justify-center" disabled={!!busy} onClick={() => send("link", { openWhatsapp: true })}>
                     {busy === "link" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />} {t("rx.send.openWhatsapp")}

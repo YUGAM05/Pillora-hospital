@@ -12,8 +12,9 @@ import VisitsTab from "./VisitsTab";
 import ReportsTab from "./ReportsTab";
 import DetailsTab from "./DetailsTab";
 import PrivacyTab from "./PrivacyTab";
+import BillsTab from "./BillsTab";
 
-type Tab = "visits" | "reports" | "details" | "privacy";
+type Tab = "visits" | "reports" | "bills" | "details" | "privacy";
 
 export default function PatientPage() {
     const { id } = useParams<{ id: string }>();
@@ -44,6 +45,7 @@ export default function PatientPage() {
     const tabs: { key: Tab; label: string; show: boolean }[] = [
         { key: "visits", label: `${t("patient.tab.visits")}${p.counts ? ` (${p.counts.visits})` : ""}`, show: true },
         { key: "reports", label: `${t("patient.tab.reports")}${p.counts ? ` (${p.counts.files})` : ""}`, show: true },
+        { key: "bills", label: t("patient.tab.bills"), show: can("billing") },
         { key: "details", label: t("patient.tab.details"), show: true },
         { key: "privacy", label: t("patient.tab.privacy"), show: can("patientDemographics") },
     ];
@@ -89,6 +91,7 @@ export default function PatientPage() {
 
             {tab === "visits" && <VisitsTab patient={p} onChanged={load} />}
             {tab === "reports" && <ReportsTab patient={p} onChanged={load} />}
+            {tab === "bills" && <BillsTab patient={p} />}
             {tab === "details" && <DetailsTab patient={p} onSaved={(np) => setP((old) => (old ? { ...old, ...np } : np))} />}
             {tab === "privacy" && <PrivacyTab patient={p} onChanged={load} />}
         </div>

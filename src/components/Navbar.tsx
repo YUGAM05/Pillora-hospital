@@ -36,7 +36,7 @@ export default function Navbar() {
     // Don't show navbar on login/register pages
     if (pathname === '/login' || pathname === '/register' || pathname === '/auth/change-password') return null;
     // Clinic booking page and waiting-room TV are for patients: no site header.
-    if (['/book/', '/q/', '/rx/', '/v/'].some((p) => pathname.startsWith(p))) return null;
+    if (['/book/', '/q/', '/rx/', '/v/', '/inv/'].some((p) => pathname.startsWith(p))) return null;
 
     const inDashboard = pathname.startsWith('/hospital');
     const homeHref = inDashboard && user ? "/hospital/dashboard" : "/";

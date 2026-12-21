@@ -27,7 +27,7 @@ function trackEvent(name: "voice_demo_start" | "voice_demo_booked", params: Reco
 
 const VOICE_URL = process.env.NEXT_PUBLIC_VOICE_DEMO_URL;
 // Logged-in areas where the marketing demo would get in the way.
-const HIDDEN_ON = ["/hospital", "/book", "/q", "/rx", "/v", "/dashboard", "/login", "/register", "/forgot-password", "/reset-password", "/auth", "/checkout"];
+const HIDDEN_ON = ["/hospital", "/book", "/q", "/rx", "/v", "/inv", "/dashboard", "/login", "/register", "/forgot-password", "/reset-password", "/auth", "/checkout"];
 
 type Lang = "gu" | "hi";
 type Phase = "idle" | "connecting" | "live" | "ended";

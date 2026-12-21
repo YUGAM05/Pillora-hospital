@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ChevronLeft, ChevronRight, FilePlus2, Loader2, RefreshCw, UserPlus } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, FilePlus2, Loader2, Receipt, RefreshCw, UserPlus } from "lucide-react";
 import api from "@/lib/api";
 import { t } from "@/i18n";
 import { useCan, useClinic } from "./ClinicContext";
@@ -187,6 +187,9 @@ export default function TodayPage() {
                     )}
                     {mayRx(i) && (
                         <button type="button" disabled={busy === i.id} onClick={() => openRx(i)} className="ui-btn-soft ui-btn-sm"><FilePlus2 className="h-3.5 w-3.5" /> {t("rx.short")}</button>
+                    )}
+                    {i.patientRecordId && can("billing") && ["arrived", "consulting", "done"].includes(i.status) && (i.paymentStatus !== "paid" || i.balanceDue > 0) && (
+                        <Link href={`/hospital/clinic/billing/new?appointmentId=${i.id}`} className="ui-btn-soft ui-btn-sm"><Receipt className="h-3.5 w-3.5" /> {t("bill.short")}</Link>
                     )}
                     {rest.map((m) => (
                         <button key={m.to} type="button" disabled={busy === i.id} onClick={() => move(i, m.to)}
