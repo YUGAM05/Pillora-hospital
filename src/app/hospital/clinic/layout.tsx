@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarClock, Users, Receipt, BarChart3, Settings2, ScrollText, ArrowLeft, Loader2, Search } from "lucide-react";
+import { CalendarClock, Users, Receipt, BarChart3, Settings2, ScrollText, NotebookPen, ShieldCheck, ArrowLeft, Loader2, Search } from "lucide-react";
 import api from "@/lib/api";
 import { getToken, getUser } from "@/lib/tokenStorage";
 import { t } from "@/i18n";
@@ -17,8 +17,10 @@ const NAV: NavItem[] = [
     { href: "/hospital/clinic/patients", label: "nav.patients", icon: Users, perms: ["patientDemographics"] },
     { href: "/hospital/clinic/billing", label: "nav.billing", icon: Receipt, perms: ["billing"] },
     { href: "/hospital/clinic/reports", label: "nav.reports", icon: BarChart3, perms: ["reports"] },
+    { href: "/hospital/clinic/templates", label: "nav.templates", icon: NotebookPen, perms: ["templates"] },
     { href: "/hospital/clinic/setup", label: "nav.setup", icon: Settings2, perms: ["clinicSettings", "billing"] },
     { href: "/hospital/clinic/access-log", label: "nav.accessLog", icon: ScrollText, perms: ["auditView"] },
+    { href: "/hospital/clinic/requests", label: "nav.requests", icon: ShieldCheck, perms: ["dataRequests"] },
 ];
 
 export default function ClinicLayout({ children }: { children: React.ReactNode }) {
