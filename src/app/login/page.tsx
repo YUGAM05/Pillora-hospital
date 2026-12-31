@@ -8,6 +8,8 @@ import { motion } from "framer-motion";
 import { Loader2, ArrowLeft, Lock, Mail, Building2, ShieldCheck, Activity, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 import Image from "next/image";
+import MobileOtpLogin from "./MobileOtpLogin";
+import { t } from "@/i18n";
 
 export default function HospitalLoginPage() {
     const router = useRouter();
@@ -15,6 +17,7 @@ export default function HospitalLoginPage() {
     const [error, setError] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [mode, setMode] = useState<"password" | "otp">("password");
 
     useEffect(() => {
         const user = getUser();
@@ -114,6 +117,17 @@ export default function HospitalLoginPage() {
                         <p className="text-slate-500 font-medium">Please enter your partner credentials</p>
                     </div>
 
+                    <div className="ui-segmented mb-6 w-full" role="tablist">
+                        {(["password", "otp"] as const).map((m) => (
+                            <button key={m} type="button" role="tab" aria-selected={mode === m}
+                                onClick={() => { setMode(m); setError(""); }}
+                                className={`ui-segment flex-1 ${mode === m ? "ui-segment-active" : ""}`}>
+                                {t(m === "password" ? "login.withPassword" : "login.withMobile")}
+                            </button>
+                        ))}
+                    </div>
+
+                    {mode === "otp" ? <MobileOtpLogin /> : <>
                     {error && (
                         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 p-4 bg-rose-50 text-rose-600 rounded-2xl text-xs font-bold border border-rose-100 flex items-center gap-2">
                             <Lock className="w-4 h-4" /> {error}
@@ -167,6 +181,7 @@ export default function HospitalLoginPage() {
                             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Sign In to Dashboard <ArrowRight className="w-4 h-4" /></>}
                         </button>
                     </form>
+                    </>}
 
                     <div className="mt-12 text-center pt-8 border-t border-slate-50">
                         <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-4">Need Assistance?</p>
